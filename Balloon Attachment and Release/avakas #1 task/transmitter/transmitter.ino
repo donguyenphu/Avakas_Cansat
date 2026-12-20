@@ -42,7 +42,7 @@ void setup() {
     while (1) {}
   }
 
-  radio.setRetries(5, 10); // 1250 micro seconds of delay and 100 retries
+  radio.setRetries(5, 15); // 1250 micro seconds of delay and 100 retries
 
   radio.setPALevel(RF24_PA_LOW);
   radio.setChannel(0); // 2400 MHz

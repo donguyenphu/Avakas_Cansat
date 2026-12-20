@@ -6,7 +6,7 @@
 #define IRQ 2
 #define MISO 12
 #define MOSI 11
-#define SCK 13
+#define SCK 5
 #define CSN 10
 #define CE 7
 #define SERVO_PIN 8
