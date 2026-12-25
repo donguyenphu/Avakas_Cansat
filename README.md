@@ -2,7 +2,7 @@
 A repository storing all the code and testing files of each task from Avakas Lab
 
 ## Important Documents
-- 🧩 **CAD 3D Model:** [View the 3D design]([PASTE_CAD_LINK_HERE](https://cad.onshape.com/documents/a61101a6071121407b39b797/w/7063e1f3a79a86d0aa546386/e/00fe7c8010aef4d0382e66fb?renderMode=0&uiState=6b2e14386b1ac53013a56fda))
+- 🧩 **CAD 3D Model:** [View the 3D design](https://cad.onshape.com/documents/a61101a6071121407b39b797/w/7063e1f3a79a86d0aa546386/e/00fe7c8010aef4d0382e66fb?renderMode=0&uiState=6b2e14386b1ac53013a56fda)
 
 ## Connect with Avakas Lab
 - [![Instagram](https://img.shields.io/badge/Instagram-E4405F?style=for-the-badge&logo=instagram&logoColor=white)](https://www.instagram.com/avakaslab/)
