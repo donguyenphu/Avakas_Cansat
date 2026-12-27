@@ -1,103 +1,86 @@
-// transmitter code
+// Transmitter - tuned for maximum range
+// Wiring: CE=7, CSN=9, MOSI=11, MISO=12, SCK=13, button=8, fail LED=A0
+/*
+  If you're in the US:
+  1. keep the channel at 83 or below to stay inside the 2.4 GHz unlicensed band
+  2. check that your amplified module and antenna are within the allowed power.
+*/
 
 #include <SPI.h>
 #include <nRF24L01.h>
 #include <RF24.h>
-#define IRQ 2
-#define MISO 12
-#define MOSI 11
-#define SCK 13
-#define CSN 9
-#define CE 7
-#define BUTTON_PIN 8
-#define DELAY 100
 
-RF24 radio(CE, CSN);
+const uint8_t CE_PIN = 7;
+const uint8_t CSN_PIN = 9;
+const uint8_t BUTTON_PIN = 8;
+const uint8_t LED_FAIL = A0;
+const unsigned long SEND_INTERVAL_MS = 100;  // also debounces the button
 
-const int LED_FAIL = A0;
-
+// Radio settings: must match the receiver
 const byte address[6] = "NODE1";
+const uint8_t RF_CHANNEL = 76;               // 2476 MHz
 
-int state = 0, pressCount = 0;
+RF24 radio(CE_PIN, CSN_PIN);
 
-int failCount = 0, successCount = 0;
+uint8_t state = 0;
+bool previousPressed = false;
+unsigned long pressCount = 0, successCount = 0, failCount = 0;
+unsigned long lastSend = 0;
 
-double time = 0.0;
-
-bool previous = false;
+void halt(const __FlashStringHelper *message) {
+  Serial.println(message);
+  digitalWrite(LED_FAIL, HIGH);
+  while (true) {}
+}
 
 void setup() {
   Serial.begin(115200);
   pinMode(BUTTON_PIN, INPUT_PULLUP);
   pinMode(LED_FAIL, OUTPUT);
-  digitalWrite(LED_FAIL, LOW);
-  while (!Serial) {}
 
-  if (!radio.begin()) {
-    Serial.println("nRF24L01 hardware parts do not work");
-    while (1) {}
-  }
+  if (!radio.begin()) halt(F("nRF24L01 not responding"));
+  if (!radio.setDataRate(RF24_250KBPS)) halt(F("250 kbps not supported"));  // best sensitivity
 
-  radio.setRetries(5, 10); // 1250 micro seconds of delay and 100 retries
-  radio.setPALevel(RF24_PA_LOW);
-  radio.setChannel(76); // 2476 MHz (channel 0 - near CH1 - used by Wifi - might affect the stability of the connection)
-  radio.setDataRate(RF24_250KBPS);
+  radio.setPALevel(RF24_PA_LOW);             // full transmit power
+  radio.setChannel(RF_CHANNEL);
+  radio.setCRCLength(RF24_CRC_16);
+  radio.setPayloadSize(sizeof(state));       // 1 byte: shortest time on air
   radio.setAutoAck(true);
+  radio.setRetries(5, 15);                   // 1500 us apart, up to 15 retries (max)
   radio.openWritingPipe(address);
   radio.stopListening();
 
-  Serial.print("time(s)");
-  Serial.print(",");
-  Serial.print("success rate(%)");
-  Serial.print(",");
-  Serial.print("success number");
-  Serial.print(",");
-  Serial.print("fail number");
-  Serial.print(",");
-  Serial.println("press number");
-
+  Serial.println(F("time(s),success rate(%),success number,fail number,press number"));
 }
 
 void loop() {
-  bool current = (digitalRead(BUTTON_PIN) == LOW);
+  if (millis() - lastSend < SEND_INTERVAL_MS) return;
+  lastSend = millis();
 
-  if (current == true && previous == false) {
+  bool pressed = (digitalRead(BUTTON_PIN) == LOW);
+  if (pressed && !previousPressed) {
     pressCount++;
-    state = (state + 1) % 2;
-    // Serial.println("Pressed");
-    
+    state ^= 1;
   }
-  previous = current;
+  previousPressed = pressed;
 
-  int currentAngle = state;
-  // Serial.println(currentAngle);
-
-  bool success = radio.write(&currentAngle, sizeof(currentAngle));
-
-  if (success == true) {
-    // Serial.print("Successfully transmitted with angle:");
-    // Serial.println(currentAngle);
-    digitalWrite(LED_FAIL, LOW);
+  if (radio.write(&state, sizeof(state))) {
     successCount++;
-  }
-  else {
-    // Serial.println("Failed transmission");
-    digitalWrite(LED_FAIL, HIGH);
+    digitalWrite(LED_FAIL, LOW);
+  } else {
     failCount++;
+    digitalWrite(LED_FAIL, HIGH);
   }
 
-  float rate = double(successCount * 100.0) / (double(successCount + failCount));
+  float rate = 100.0 * successCount / (successCount + failCount);
 
-  Serial.print(time);
-  Serial.print(",");
-  Serial.print(rate, 10); // 10 significant figures
-  Serial.print(",");
+  Serial.print(lastSend / 1000.0);
+  Serial.print(',');
+  Serial.print(rate);
+  Serial.print(',');
   Serial.print(successCount);
-  Serial.print(",");
+  Serial.print(',');
   Serial.print(failCount);
-  Serial.print(",");
+  Serial.print(',');
   Serial.println(pressCount);
-
-  time += DELAY / 1000.0;
-  delay(DELAY);
 }
