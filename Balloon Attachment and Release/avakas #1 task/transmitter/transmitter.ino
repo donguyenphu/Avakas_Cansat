@@ -1,5 +1,5 @@
 // Transmitter - tuned for maximum range
-// Wiring: CE=7, CSN=9, MOSI=11, MISO=12, SCK=13, button=8, fail LED=A0
+// Wiring: CE=7, CSN=10, MOSI=11, MISO=12, SCK=13, button=8, fail LED=A0
 /*
   If you're in the US:
   1. keep the channel at 83 or below to stay inside the 2.4 GHz unlicensed band
@@ -11,7 +11,7 @@
 #include <RF24.h>
 
 const uint8_t CE_PIN = 7;
-const uint8_t CSN_PIN = 9;
+const uint8_t CSN_PIN = 10;
 const uint8_t BUTTON_PIN = 8;
 const uint8_t LED_FAIL = A0;
 const unsigned long SEND_INTERVAL_MS = 100;  // also debounces the button
